@@ -10,11 +10,14 @@ A native port of the 1993 Sega Genesis / Mega Drive game **Madden NFL '94**
 translated to C at build time and compiled, so it runs without an emulator.
 
 **Status: playable.** Boots through the opening credits and the setup menus, and plays exhibition
-games: team select, the studio, the coin toss, kickoff, play-calling, the snap and the play itself,
-turnovers, punting and field goals, and the quarter change. On the tested routes 100 % of the
-68000's instructions execute as compiled native code (0 interpreted, 0 dispatch misses, 0 floor
-runs). The Z80 sound CPU is not recompiled for this title: it runs in the framework's counted
-interpreter, and music, the kick and the hits have been checked by ear in play.
+games: team select, the studio (scouting report, team matchups and the audibles screen included),
+the coin toss, kickoff, play-calling, the snap and the play itself, turnovers, punting and field
+goals, the quarter change, against a second player or the computer. On the tested routes 100 % of
+the 68000's instructions execute as compiled native code (0 interpreted, 0 dispatch misses, 0
+floor runs). The Z80 sound CPU is statically recompiled as well (`game/z80.json`, the two RAM
+programs the cartridge uploads at boot): 99.99 % of its steps run as compiled code, the rest being
+the boot upload's 7,821 interpreter steps. Music, the kick and the hits have been checked by ear in
+play.
 
 Not affiliated with the rights holders. No game files are included.
 
@@ -53,7 +56,8 @@ device = 2
 Player 2's keyboard is `I`/`K`/`J`/`L` for the d-pad, `N` A, `M` B, `,` C, `Right Shift` start. A
 gamepad assigned to player 2 is used for player 2 only, so player 1 can stay on the keyboard. The
 coin toss and every play call need the player whose team is choosing to press, so 2P needs both
-`device` rows set before starting a game.
+`device` rows set before starting a game. With only player 1's device set the game is a normal
+one-player game: player 1 calls the plays and the computer picks and plays the other team.
 
 ## Screenshots
 
@@ -98,26 +102,25 @@ and CRC32 match the No-Intro release.
 
 ## Known issues
 
-- Only exhibition games have been played: one full quarter naturally plus a second quarter's worth
-  of snaps, in two-player mode. A complete game, season, playoffs, the scouting report and the
-  audibles menu are untested.
-- Two players only: the gameplay routes call plays for both teams. A one-player game has not been
-  scripted (the coin toss and play selection expect the second pad unless `settings.ini` keeps P2 on
-  the keyboard).
+- Only exhibition games have been played end to end: one full quarter naturally plus a second
+  quarter's worth of snaps, in two-player mode, and a scripted one-player drive against the computer.
+  A complete four-quarter game, a season in progress and the playoffs have not been scripted (the
+  season setup screen opens and reaches the season schedule, but no season game was played in a
+  route).
 - A field goal has been kicked and a punt returned, but a *made* field goal has not been reached yet:
-  the special-teams pick sequence in the post-turnover panel state is not scripted.
-- The Z80 sound CPU is interpreted rather than recompiled for this title.
+  the one attempt captured was a 73-yard miss.
 - The game has no widescreen mode; it runs at its original 320×224 (window 640×448).
 
 ## Repository layout
 
 - `game/` — the title's config for the recompiler: `game.toml`, the function discovery list
-  (`mnfl94.discovery.toml`) and two small title-side C shims (`mnfl94_spec.c` GameSpec,
-  `mnfl94_runtime.c`).
+  (`mnfl94.discovery.toml`), the Z80 sound-CPU recipe (`z80.json`) and two small title-side C shims
+  (`mnfl94_spec.c` GameSpec, `mnfl94_runtime.c`).
 - `patches/` — six numbered framework patches this title needs (see below).
 - `tests/` — scripted controller routes (`--input-script`) used as regression tests: boot and menus,
-  team select, coin toss, kickoff, snapped plays, a first down, a turnover on downs, field goal,
-  punt, quarter change and a natural quarter end.
+  team select, coin toss, the studio menus (scouting report, team matchups, audibles), kickoff,
+  snapped plays, a first down, a turnover on downs, field goal, punt, quarter change, a natural
+  quarter end and a one-player drive.
 - `assets/` — cover art, screenshots and launcher art. `boxart.tga` is also the cover `title.json`
   points at.
 

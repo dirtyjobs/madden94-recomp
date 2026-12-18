@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "rom_sha256": [
+    "a3174723796af6ab624d539cdcf2c1b395144bc95e100796193cd62b5200674a"
+  ],
+  "images": [
+    {
+      "segments": [
+        { "kind": "raw", "offset": 152950, "size": 689, "destination": 0 }
+      ]
+    }
+  ]
+}
