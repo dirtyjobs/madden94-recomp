@@ -43,22 +43,6 @@ screenshot.
 
 In game menus the d-pad moves and `C` (or `Return`) confirms.
 
-Two players on one machine: player 2 is off by default. Edit `settings.ini` next to the binary (it
-is written on first run) and set
-
-```ini
-[input.p1]
-device = 1        ; 0 none, 1 keyboard, 2 gamepad, 3 both
-[input.p2]
-device = 2
-```
-
-Player 2's keyboard is `I`/`K`/`J`/`L` for the d-pad, `N` A, `M` B, `,` C, `Right Shift` start. A
-gamepad assigned to player 2 is used for player 2 only, so player 1 can stay on the keyboard. The
-coin toss and every play call need the player whose team is choosing to press, so 2P needs both
-`device` rows set before starting a game. With only player 1's device set the game is a normal
-one-player game: player 1 calls the plays and the computer picks and plays the other team.
-
 ## Screenshots
 
 <p align="center">
