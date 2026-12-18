@@ -31,7 +31,7 @@ The launcher asks for your own cartridge dump on first run (USA/Europe `.bin`/`.
 remembers it; you can also pass it directly:
 `./MNFL94Recomp-linux-x86_64-v0.1.0.AppImage /path/to/mnfl94.bin`.
 
-Runs on Debian 12+, Ubuntu 22.04+, Fedora 37+, Mint 21+ (glibc 2.36 or newer).
+Runs on Ubuntu 22.04+, Debian 12+, Fedora 36+, Mint 21+ (glibc 2.35 or newer).
 
 Controllers are detected automatically. Keyboard player 1: arrows for the d-pad, `Z` A, `X` B,
 `C` C, `A` X, `S` Y, `D` Z, `Return` start, `Backspace` mode. `Esc` quits, `F11` or `Alt+Enter`
