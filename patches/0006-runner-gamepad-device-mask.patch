@@ -1,0 +1,15 @@
+diff --git a/runner/gamepad.c b/runner/gamepad.c
+index 84e09d4..69f3be7 100644
+--- a/runner/gamepad.c
++++ b/runner/gamepad.c
+@@ -64,6 +64,10 @@ static void open_pad_index(int joystick_index)
+ {
+     for (unsigned i = 0; i < s_player_limit; ++i) {
+         if (s_pad[i]) continue;
++        /* Only hand a pad to a player whose device choice includes gamepad
++         * (P1 keyboard-only + P2 gamepad settings.ini must give the pad to P2,
++         * not to the first free slot). */
++        if (!(g_input_map.p[i].device & INPUT_DEV_GAMEPAD)) continue;
+         open_pad_at(joystick_index, i);
+         return;
+     }

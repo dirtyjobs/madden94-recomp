@@ -1,0 +1,477 @@
+diff --git a/profiles/genesis/code_generator.c b/profiles/genesis/code_generator.c
+index 43062a0..1418036 100644
+--- a/profiles/genesis/code_generator.c
++++ b/profiles/genesis/code_generator.c
+@@ -37,6 +37,14 @@ static uint32_t         s_diag_func_addr = 0;
+  * adjusts SP by an explicit ADDQ/SUBQ skip (the SMPS stop-track case),
+  * as opposed to merely restoring saved registers through (SP)+. */
+ static int s_func_explicit_sp_skip = 0;
++/* True when the function's own body pushes onto the stack (MOVE/MOVEA/MOVEM
++ * -(a7) or PEA). Such a body's explicit ADDQ/SUBQ may merely cancel part of
++ * its own push (MNFL94 $01C09C: movem d0-d2 = 12, addq #4,a7, movem d1-d2 = 8,
++ * net 0) — then the net delta, not the explicit skip, says whether the RTS
++ * consumes a caller return slot. A pop-only body (restoring a parent
++ * routine's saved registers, JM2 block epilogue) keeps the explicit-skip
++ * reading. */
++static int s_func_own_push = 0;
+ static const M68KInstr *s_diag_instr     = NULL;
+ /* Active only while emitting a proven unobservable register span. Ordinary
+  * instruction emission retains every architectural flag write. */
+@@ -298,6 +306,9 @@ static int             s_all_func_count = 0;
+  * unmodified and the widening lives entirely in the emitted C. */
+ /* [[trap_inline]] config, set by codegen_emit (NULL = no inline skips). */
+ static const GameConfig *s_trap_cfg = NULL;
++/* [game] guest_stack_rts config, set by codegen_emit: RTS sites that return
++ * through a switched guest stack (coroutine). NULL/empty = plain C return. */
++static const GameConfig *s_guest_stack_rts_cfg = NULL;
+ /* Inline bytes after the TRAP at `ins`: true with *cont = TRAP+2+len when the
+  * site resumes past inline data (len > 0); *bad when the selector is out of
+  * range (a speculative site: emission aborts at run time). */
+@@ -1213,10 +1224,28 @@ static void emit_static_tail_target(FILE *f,const GenesisRom *rom,const char *in
+     else fprintf(f,"%srecomp_tail_call(0x%06Xu);\n",indent,addr);
+ }
+ 
++static int s_pushed_ret_tail_site = 0;
++static uint32_t s_extra_label_addr = 0;
+ static void emit_split_tail_call(FILE *f, const GenesisRom *rom,const char *indent,
+                                  uint32_t target_addr, bool carry_sp_adjust,
+                                  int cycles_before) {
+     emit_cycle_accounting(f, indent, cycles_before);
++    if (s_pushed_ret_tail_site) {
++        /* [game] pushed_return_tail: tail branch after a `pea ret` push — the
++         * target's RTS returns to the pushed slot, so call it like a JSR and
++         * then pop + dispatch the return address the callee left on the stack. */
++        fprintf(f, "%s{ int _pr_delta = _sp_popped; g_split_sp_popped += _sp_popped; _sp_popped = 0;\n", indent);
++        if (func_is_native_rom(rom, target_addr))
++            fprintf(f, "%s  RECOMP_CALL_NATIVE(%s%06X);\n", indent, s_fn, target_addr);
++        else
++            fprintf(f, "%s  recomp_call_addr(0x%06Xu);\n", indent, target_addr);
++        fprintf(f, "%s  { uint32_t _pr_pc = m68k_read32(g_cpu.A[7]) & 0xFFFFFFu;\n", indent);
++        fprintf(f, "%s    g_cpu.A[7] += 4; g_cpu.PC = _pr_pc;\n", indent);
++        fprintf(f, "%s    g_split_sp_popped = _pr_delta + 4;\n", indent);
++        fprintf(f, "%s    recomp_call_addr(_pr_pc); }\n", indent);
++        fprintf(f, "%s  return;\n%s}\n", indent, indent);
++        return;
++    }
+     if (carry_sp_adjust) {
+         fprintf(f, "%s{ g_split_sp_popped += _sp_popped; _sp_popped = 0;\n", indent);
+         emit_static_tail_target(f,rom,indent,target_addr);
+@@ -1228,6 +1257,40 @@ static void emit_split_tail_call(FILE *f, const GenesisRom *rom,const char *inde
+     }
+ }
+ 
++/* Look back up to 4 instructions for a static `pea` that pushed a return
++ * address (pea.l (d16,PC) / (xxx).W / (xxx).L). Returns the pushed address or 0. */
++static uint32_t recent_pea_target(const GenesisRom *rom,
++                                  const uint32_t *addrs, int count, int j) {
++    if (!rom || !rom->rom_data) return 0;
++    for (int k = j - 1; k >= 0 && k >= j - 4; k--) {
++        M68KInstr di;
++        if (!m68k_decode(rom, addrs[k], &di)) return 0;
++        if (di.mnemonic == MN_PEA) {
++            uint32_t a = addrs[k];
++            const uint8_t *r = rom->rom_data;
++            if (a + 6 > rom->rom_size) return 0;
++            uint16_t w0 = (uint16_t)((r[a] << 8) | r[a + 1]);
++            if (w0 == 0x487Au) {
++                int16_t d = (int16_t)((r[a + 2] << 8) | r[a + 3]);
++                return (uint32_t)((int32_t)(a + 2) + d) & 0xFFFFFFu;
++            }
++            if (w0 == 0x4879u) {
++                return (((uint32_t)r[a + 2] << 24) | ((uint32_t)r[a + 3] << 16) |
++                        ((uint32_t)r[a + 4] << 8) | r[a + 5]) & 0xFFFFFFu;
++            }
++            if (w0 == 0x4878u) {
++                int16_t w = (int16_t)((r[a + 2] << 8) | r[a + 3]);
++                return (uint32_t)(int32_t)w & 0xFFFFFFu;
++            }
++            return 0;
++        }
++        if (di.mnemonic == MN_MOVEM || di.mnemonic == MN_LINK || di.mnemonic == MN_UNLK ||
++            di.mnemonic == MN_JSR || di.mnemonic == MN_BSR || di.mnemonic == MN_RTS)
++            return 0;
++    }
++    return 0;
++}
++
+ static void emit_split_tail_call_expr(FILE *f, const char *indent,
+                                       const char *addr_expr,
+                                       bool carry_sp_adjust,
+@@ -2209,6 +2272,18 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+     if (ws_site_for_kind(addr, WS_SITE_GAME_HOOK, WS_SITE_GAME_HOOK))
+         fprintf(f, "  if (genesis_game_instruction_hook(0x%06Xu)) return; /* game-owned extension */\n", addr);
+ 
++    /* [game] guest_stack_on / guest_stack_clear: toggle flat guest-stack
++     * dispatch mode at the coroutine's resume RTS and its return-to-IRQ
++     * epilogue (see code_generator.c MN_RTS / MN_BSR / MN_JSR). */
++    if (s_guest_stack_rts_cfg
++            && game_config_is_guest_stack_on(s_guest_stack_rts_cfg, addr))
++        fprintf(f, "  g_guest_stack_mode = 1; /* guest_stack_on: resume on the guest stack */\n");
++    s_pushed_ret_tail_site = (s_guest_stack_rts_cfg
++            && game_config_is_pushed_return_tail(s_guest_stack_rts_cfg, addr)) ? 1 : 0;
++    if (s_guest_stack_rts_cfg
++            && game_config_is_guest_stack_clear(s_guest_stack_rts_cfg, addr))
++        fprintf(f, "  g_guest_stack_mode = 0; /* guest_stack_clear: coroutine epilogue restored the IRQ stack */\n");
++
+     /* [widescreen] post-patch widening: when this instruction's address is a
+      * configured add/sub-margin site, emit a word-sized adjustment of the named
+      * data register by (g_ws_margin >> shift) BEFORE the instruction's own C.
+@@ -2237,6 +2312,27 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+ 
+     /* ------------------------------------------------------------------ */
+     case MN_RTS:
++        if (s_guest_stack_rts_cfg
++                && game_config_is_rts_trampoline(s_guest_stack_rts_cfg, instr->addr)) {
++            /* Hand-written tail-call trampoline (move.l #retlab,-(a7);
++             * move.l target,-(a7); rts). Hardware pops `target` off the guest
++             * stack and jumps there; the target RTS returns to `retlab`, whose
++             * code restores A7 and returns out of the enclosing function. A
++             * plain C `return` loses both hops (the function that called the
++             * trampoline runs its epilogue with a wrecked stack). Emit: pop the
++             * target, C-call it, put A7 back at the function entry slot, then
++             * return so the caller wrapper continues with the normal
++             * return-slot / rewritten-return handling. */
++            emit_cycle_accounting(f, "  ", estimate_cycles(instr));
++            fprintf(f, "  { uint32_t _tr_pc = m68k_read32(g_cpu.A[7]) & 0xFFFFFFu;\n");
++            fprintf(f, "    g_cpu.A[7] += 4u;\n");
++            fprintf(f, "    recomp_call_addr(_tr_pc);\n");
++            fprintf(f, "    g_cpu.A[7] += (uint32_t)(-(_sp_popped + 4));\n");
++            fprintf(f, "    _sp_popped = 0; g_split_sp_popped = 0;\n");
++            fprintf(f, "    return; }\n");
++            *skip_until_label = true;
++            break;
++        }
+         /* A stack skip can discard MORE than one return slot (SMPS's
+          * stop-track command uses addq.w #8,sp). Carry the complete count
+          * through the C callers; a boolean loses the second unwind and
+@@ -2259,11 +2355,54 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+             *skip_until_label = true;
+             break;
+         }
++        if (s_guest_stack_rts_cfg
++                && game_config_in_guest_stack_region(s_guest_stack_rts_cfg, instr->addr)) {
++            /* Flat guest-stack dispatch mode ([game] guest_stack_region): the
++             * script coroutine's frames live in guest RAM, not on the C stack.
++             * While the mode is on, RTS pops the guest return PC and tail
++             * dispatches it; the plain mode-0 return handling follows below. */
++            emit_cycle_accounting(f, "  ", estimate_cycles(instr));
++            fprintf(f, "  if (g_guest_stack_mode) { /* flat guest-stack RTS */\n");
++            fprintf(f, "    uint32_t _gs_at = g_cpu.A[7];\n");
++            fprintf(f, "    uint32_t _gs_pc = m68k_read32(_gs_at) & 0xFFFFFFu;\n");
++            fprintf(f, "    if (getenv(\"GENESIS_GS_DEBUG\")) fprintf(stderr, \"[GS-FLAT-RTS $%06X] A7=%%06X pc=%%06X\\n\", (unsigned)(_gs_at & 0xFFFFFFu), (unsigned)_gs_pc);\n", instr->addr);
++            fprintf(f, "    g_cpu.A[7] += 4;\n");
++            fprintf(f, "    recomp_tail_call(_gs_pc); return; }\n");
++        }
++        if (s_guest_stack_rts_cfg
++                && game_config_is_guest_stack_rts(s_guest_stack_rts_cfg, instr->addr)) {
++            /* Switched-stack coroutine return ([game] guest_stack_rts). The
++             * function pivoted A7 to a saved coroutine stack before this RTS,
++             * so hardware pops the resume PC off THAT stack and continues in
++             * the suspended routine. A C `return` would instead unwind to the
++             * caller (typically the IRQ handler) and kill the coroutine:
++             * pop the guest PC, advance A7 like hardware, and dispatch it
++             * through the tail-call drain. The popped PC must be a function
++             * entry (seed it in [functions].extra). No g_rte_pending: this is
++             * a real return, not a C-frame unwind. */
++            emit_cycle_accounting(f, "  ", estimate_cycles(instr));
++            fprintf(f, "  { uint32_t _gs_at = g_cpu.A[7];\n");
++            fprintf(f, "    uint32_t _gs_pc = m68k_read32(_gs_at) & 0xFFFFFFu;\n");
++            fprintf(f, "    if (getenv(\"GENESIS_GS_DEBUG\")) fprintf(stderr, \"[GS-RTS $%06X] A7=%%06X pc=%%06X\\n\", (unsigned)(_gs_at & 0xFFFFFFu), (unsigned)_gs_pc);\n", instr->addr);
++            fprintf(f, "    g_cpu.A[7] += 4; /* guest_stack_rts: pop resume PC */\n");
++            fprintf(f, "    recomp_tail_call(_gs_pc); return; }\n");
++            *skip_until_label = true;
++            break;
++        }
+         if (*has_sp_adjust
+                 && (s_func_explicit_sp_skip
+                     || m68k_return_capture_has_capturing_exit(rom, func_addr))) {
+-            fprintf(f, "  if (_sp_popped >= 4) { g_rte_pending = _sp_popped / 4; _sp_popped = 0; }\n");
+-            fprintf(f, "  else if (g_split_sp_popped >= 4) { g_rte_pending = g_split_sp_popped / 4; g_split_sp_popped = 0; }\n");
++            if (s_func_own_push) {
++                /* Body pushes its own frame: the net delta decides whether
++                 * the RTS lands above the entry slot. Copy the RTS checks so
++                 * any `pending` is set from the measured A7 motion only. */
++                fprintf(f, "  if (_sp_popped >= 4) { g_rte_pending = _sp_popped / 4; _sp_popped = 0; _sp_skip = 0; }\n");
++                fprintf(f, "  else if (g_split_sp_popped >= 4) { g_rte_pending = g_split_sp_popped / 4; g_split_sp_popped = 0; }\n");
++            } else {
++                fprintf(f, "  if (_sp_skip >= 4) { g_rte_pending = _sp_skip / 4; _sp_skip = 0; _sp_popped = 0; }\n");
++                fprintf(f, "  else if (_sp_popped >= 4) { g_rte_pending = _sp_popped / 4; _sp_popped = 0; }\n");
++                fprintf(f, "  else if (g_split_sp_popped >= 4) { g_rte_pending = g_split_sp_popped / 4; g_split_sp_popped = 0; }\n");
++            }
+         } else {
+             fprintf(f, "  if (g_split_sp_popped >= 4) { g_rte_pending = g_split_sp_popped / 4; g_split_sp_popped = 0; }\n");
+         }
+@@ -2558,6 +2697,39 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+             }
+         }
+ 
++        /* Flat guest-stack dispatch mode ([game] guest_stack_region): inside
++         * the coroutine region, while the mode is on, a call pushes its
++         * return address on the guest stack and tail-dispatches the target
++         * instead of nesting a C frame (calls to targets outside the region
++         * stay ordinary C calls). See MN_RTS. */
++        char gs_ae[256]; int gs_have_ae = 0;
++        if (s_guest_stack_rts_cfg
++                && game_config_in_guest_stack_region(s_guest_stack_rts_cfg, addr)) {
++            if (instr->has_target
++                    && game_config_in_guest_stack_region(s_guest_stack_rts_cfg, bsr_target)) {
++                emit_cycle_accounting(f, "  ", estimate_cycles(instr));
++                fprintf(f, "  if (g_guest_stack_mode) { /* flat guest-stack call */\n");
++                fprintf(f, "    recomp_push_return(0x%06Xu);\n", ret_addr);
++                emit_static_tail_target(f, rom, "    ", bsr_target);
++                fprintf(f, "    return; }\n");
++            } else if (!instr->has_target &&
++                       (mode == 2 || mode == 5 || mode == 6 ||
++                        (mode == 7 && reg <= 3))) {
++                /* Evaluate the EA expression ONCE: emit_ea_addr_ex consumes
++                 * extension words from er, so the normal C-call path below
++                 * must reuse this string instead of emitting it again. */
++                emit_ea_addr_ex(f, instr, ea, &er, gs_ae, true);
++                gs_have_ae = 1;
++                emit_cycle_accounting(f, "  ", estimate_cycles(instr));
++                fprintf(f, "  if (g_guest_stack_mode) { /* flat guest-stack dynamic call */\n");
++                fprintf(f, "    uint32_t _gs_t = (uint32_t)(%s);\n", gs_ae);
++                fprintf(f, "    if (getenv(\"GENESIS_GS_DEBUG\")) fprintf(stderr, \"[JS-DYN $%06X] f=%%llu target=%%06X d2=%%04X idx=%%04X a6=%%06X a7=%%06X\\n\", (unsigned long long)g_frame_count, (unsigned)_gs_t, (unsigned)(g_cpu.D[2]&0xFFFFu), (unsigned)(m68k_read16((g_cpu.A[6]-2u)&0xFFFFFFu)&0xFFFFu), (unsigned)(g_cpu.A[6]&0xFFFFFFu), (unsigned)(g_cpu.A[7]&0xFFFFFFu));\n", addr);
++                fprintf(f, "    recomp_push_return(0x%06Xu);\n", ret_addr);
++                fprintf(f, "    recomp_tail_call(_gs_t);\n");
++                fprintf(f, "    return; }\n");
++            }
++        }
++
+         /* Obj_WaitOffscreen idiom: the callee unconditionally pops our pushed
+          * return address off the stack (`move.l (sp)+,$34(a0)`) and repurposes
+          * it as an object code pointer, so its eventual rts returns to OUR
+@@ -2613,7 +2785,14 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+         } else if (mode == 2 || mode == 5 || mode == 6 ||
+                    (mode == 7 && reg <= 3)) {
+             char ae[256];
+-            emit_ea_addr_ex(f, instr, ea, &er, ae, true);
++            if (gs_have_ae) {
++                snprintf(ae, sizeof ae, "%s", gs_ae);
++            } else {
++                emit_ea_addr_ex(f, instr, ea, &er, ae, true);
++            }
++            if (s_guest_stack_rts_cfg
++                    && game_config_in_guest_stack_region(s_guest_stack_rts_cfg, addr))
++                fprintf(f, "  if (getenv(\"GENESIS_GS_DEBUG\")) fprintf(stderr, \"[JS-DYN $%06X] f=%%llu target=%%06X d2=%%04X idx=%%04X a6=%%06X a7=%%06X\\n\", (unsigned long long)g_frame_count, (unsigned)(uint32_t)(%s), (unsigned)(g_cpu.D[2]&0xFFFFu), (unsigned)(m68k_read16((g_cpu.A[6]-2u)&0xFFFFFFu)&0xFFFFu), (unsigned)(g_cpu.A[6]&0xFFFFFFu), (unsigned)(g_cpu.A[7]&0xFFFFFFu));\n", addr, ae);
+             fprintf(f, "  { int _saved_split_sp_popped = g_split_sp_popped; g_split_sp_popped = 0;\n");
+             fprintf(f, "    recomp_call_addr(%s);\n", ae);
+             fprintf(f, "    g_split_sp_popped = _saved_split_sp_popped;\n");
+@@ -2629,7 +2808,7 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+              * slot. Infer consumed returns only from forward whole-slot motion,
+              * never unsigned underflow or a rounded partial-slot adjustment. */
+             if (!s_module) {
+-            fprintf(f, "  { uint32_t _tail_sp = g_cpu.A[7];\n");
++            fprintf(f, "  if (!g_rte_pending) { uint32_t _tail_sp = g_cpu.A[7];\n");
+             fprintf(f, "    if (_tail_sp >= _jsr_slot_sp_%06X &&\n", addr);
+             fprintf(f, "        ((_tail_sp - _jsr_slot_sp_%06X) %% 4u) == 0) {\n", addr);
+             fprintf(f, "      int _tail_k = (int)((_tail_sp - _jsr_slot_sp_%06X) / 4u);\n", addr);
+@@ -2688,12 +2867,28 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+         if (!s_module)
+             emit_cycle_accounting(f, "    ", estimate_cycles(instr));
+         fprintf(f, "    return; } /* RTE/skip propagation (pre-pop) */\n");
++        fprintf(f,
++                "  int _jsr_stack_ok_%06X = (g_cpu.A[7] == _jsr_slot_sp_%06X || g_cpu.A[7] == (uint32_t)(_jsr_slot_sp_%06X + 4u));\n",
++                addr, addr, addr);
+         fprintf(f,
+                 "  if (g_cpu.A[7] != (uint32_t)(_jsr_slot_sp_%06X + 4u))\n"
+                 "    g_cpu.A[7] += 4; /* normal JSR pop */\n"
+                 "  else\n"
+                 "    ; /* nested skip-return already consumed this slot */\n",
+                 addr);
++        if (!s_module && s_trap_cfg && s_trap_cfg->follow_rewritten_return && instr->has_target) {
++            fprintf(f,
++                "  { uint32_t _gi_ret = m68k_read32(_jsr_slot_sp_%06X) & 0xFFFFFFu;\n"
++                "    if (_jsr_stack_ok_%06X && _gi_ret != 0x%06Xu && _gi_ret >= 0x000200u && _gi_ret < 0x%06Xu && !(_gi_ret & 1u)) {\n"
++                "      if (getenv(\"GENESIS_RETW_DEBUG\")) fprintf(stderr, \"[RETW] caller=$%06X ret=$%%06X\\n\", _gi_ret);\n"
++                "      g_cpu.PC = _gi_ret;\n",
++                addr, addr, ret_addr, (unsigned)rom->rom_size, addr);
++            if (*has_sp_adjust)
++                fprintf(f, "      g_split_sp_popped = _sp_popped; _sp_popped = 0;\n");
++            fprintf(f,
++                "      recomp_call_addr(_gi_ret);\n"
++                "      return; } }\n");
++        }
+         break;
+     }
+ 
+@@ -2718,8 +2913,37 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+                          JMPAUDIT_DYNAMIC_REGISTER, 0);
+             char ae[256];
+             emit_ea_addr_ex(f, instr, ea, &er, ae, true);
+-            emit_split_tail_call_expr(f, "  ", ae, *has_sp_adjust != 0,
+-                                      estimate_cycles(instr));
++            int _idx = -1;
++            if (s_pushed_ret_tail_site) {
++                for (int _k = 0; _k < instrs->count; _k++)
++                    if (instrs->addrs[_k] == instr->addr) { _idx = _k; break; }
++            }
++            uint32_t _pea_tgt = (_idx > 0)
++                ? recent_pea_target(rom, instrs->addrs, instrs->count, _idx) : 0u;
++            if (s_pushed_ret_tail_site && _pea_tgt && addrset_contains(instrs, _pea_tgt)) {
++                s_extra_label_addr = _pea_tgt;
++                emit_cycle_accounting(f, "  ", estimate_cycles(instr));
++                fprintf(f, "  { int _pr_delta = _sp_popped; uint32_t _pr_tgt = %s; g_split_sp_popped += _sp_popped; _sp_popped = 0;\n", ae);
++                fprintf(f, "    recomp_call_addr(_pr_tgt);\n");
++                fprintf(f, "    { uint32_t _pr_pc = m68k_read32(g_cpu.A[7]) & 0xFFFFFFu;\n");
++                fprintf(f, "      g_cpu.A[7] += 4; g_cpu.PC = _pr_pc;\n");
++                fprintf(f, "      g_split_sp_popped = _pr_delta + 4;\n");
++                fprintf(f, "      if (_pr_pc == 0x%06Xu) goto label_%06X;\n", _pea_tgt, _pea_tgt);
++                fprintf(f, "      recomp_call_addr(_pr_pc); }\n");
++                fprintf(f, "    return;\n  }\n");
++            } else if (s_pushed_ret_tail_site && _pea_tgt && func_is_native_rom(rom, _pea_tgt)) {
++                emit_cycle_accounting(f, "  ", estimate_cycles(instr));
++                fprintf(f, "  { int _pr_delta = _sp_popped; uint32_t _pr_tgt = %s; g_split_sp_popped += _sp_popped; _sp_popped = 0;\n", ae);
++                fprintf(f, "    recomp_call_addr(_pr_tgt);\n");
++                fprintf(f, "    { uint32_t _pr_pc = m68k_read32(g_cpu.A[7]) & 0xFFFFFFu;\n");
++                fprintf(f, "      g_cpu.A[7] += 4; g_cpu.PC = _pr_pc;\n");
++                fprintf(f, "      g_split_sp_popped = _pr_delta + 4;\n");
++                fprintf(f, "      recomp_call_addr(_pr_pc); }\n");
++                fprintf(f, "    return;\n  }\n");
++            } else {
++                emit_split_tail_call_expr(f, "  ", ae, *has_sp_adjust != 0,
++                                          estimate_cycles(instr));
++            }
+         } else if (mode == 7 && reg == 3) {
+             /* JMP (d8,PC,Xn) — indexed jump.  Three patterns we recognise:
+              *   (a) Duff's device: the table base is the first of a uniform
+@@ -3101,9 +3325,12 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+             fprintf(f, "  g_cpu.A[%d] += (uint32_t)(int32_t)(int16_t)(%s);\n", areg, src_expr);
+         else
+             fprintf(f, "  g_cpu.A[%d] += (uint32_t)(%s);\n", areg, src_expr);
+-        if (areg == 7 && instr->src_ea == ((7 << 3) | 4) && *has_sp_adjust)
++        if (areg == 7 && instr->src_ea == ((7 << 3) | 4) && *has_sp_adjust) {
+             fprintf(f, "  _sp_popped += (int32_t)(%s%s); /* ADDA immediate stack bytes */\n",
+                     sz == M68K_SIZE_W ? "(int16_t)" : "", src_expr);
++            fprintf(f, "  _sp_skip += (int32_t)(%s%s);\n",
++                    sz == M68K_SIZE_W ? "(int16_t)" : "", src_expr);
++        }
+         break;
+     }
+ 
+@@ -3121,6 +3348,7 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+             /* Account data releases as well as whole return-slot skips. */
+             if (reg == 7 && imm > 0 && *has_sp_adjust) {
+                 fprintf(f, "  _sp_popped += %u;\n", imm);
++                fprintf(f, "  _sp_skip += %u;\n", imm);
+             }
+         } else {
+             /* RMW: use emit_ea_load_ex with rmw=1 so (An)+ doesn't
+@@ -3161,9 +3389,12 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+             fprintf(f, "  g_cpu.A[%d] -= (uint32_t)(int32_t)(int16_t)(%s);\n", areg, src_expr);
+         else
+             fprintf(f, "  g_cpu.A[%d] -= (uint32_t)(%s);\n", areg, src_expr);
+-        if (areg == 7 && instr->src_ea == ((7 << 3) | 4) && *has_sp_adjust)
++        if (areg == 7 && instr->src_ea == ((7 << 3) | 4) && *has_sp_adjust) {
+             fprintf(f, "  _sp_popped -= (int32_t)(%s%s); /* SUBA immediate stack bytes */\n",
+                     sz == M68K_SIZE_W ? "(int16_t)" : "", src_expr);
++            fprintf(f, "  _sp_skip -= (int32_t)(%s%s);\n",
++                    sz == M68K_SIZE_W ? "(int16_t)" : "", src_expr);
++        }
+         break;
+     }
+ 
+@@ -3181,6 +3412,7 @@ static void emit_instr(FILE *f, const GenesisRom *rom,
+              * cancels a pending early return level. */
+             if (reg == 7 && imm > 0 && *has_sp_adjust) {
+                 fprintf(f, "  _sp_popped -= %u;\n", imm);
++                fprintf(f, "  _sp_skip -= %u;\n", imm);
+             }
+         } else {
+             /* RMW: suppress (An)+ increment on read */
+@@ -4697,6 +4929,7 @@ bool codegen_emit_step_semantics(FILE *f, const GenesisRom *rom,
+     AddrSet instructions = {0};
+     bool skip = false;
+     int stack_accounting = 0;
++    s_extra_label_addr = 0;
+     emit_instr(f, rom, ins, &instructions, &skip, &stack_accounting, "<step>", ins->addr, false);
+     s_ws_sites = saved_sites; s_ws_site_count = saved_count;
+     s_reverse_debug = saved_reverse;
+@@ -4795,7 +5028,8 @@ static bool emit_step_control(FILE *f,const GenesisRom *rom,const M68KInstr *ins
+         /* Nominal nonzero costs; data-dependent divide timing still needs
+          * qualification. Zero division enters the real vector-five frame. */
+         fprintf(f,"  ctx->charge=%u;\n",(ins->mnemonic==MN_DIVU?140u:158u)+step_operand_cost((unsigned)ins->src_ea,false));
+-        emit_instr(f,rom,ins,&instructions,&skip,&stack_accounting,"<step>",ins->addr,true);
++        s_extra_label_addr = 0;
++    emit_instr(f,rom,ins,&instructions,&skip,&stack_accounting,"<step>",ins->addr,true);
+         addrset_free(&instructions);return !skip;
+     }
+     case MN_CHK: {
+@@ -5310,6 +5544,10 @@ bool codegen_emit(const GenesisRom *rom, const FunctionList *funcs,
+     s_extra_seeds      = cfg ? cfg->extra_seeds      : NULL;
+     s_extra_seed_count = cfg ? cfg->extra_seed_count : 0;
+     s_trap_cfg      = cfg;
++    s_guest_stack_rts_cfg = cfg;
++    if (cfg && cfg->guest_stack_rts_count)
++        printf("[Codegen] guest_stack_rts: %d switched-stack RTS site(s)\n",
++               cfg->guest_stack_rts_count);
+     s_ws_sites      = cfg ? cfg->ws_sites      : NULL;
+     s_ws_site_count = cfg ? cfg->ws_site_count : 0;
+     /* A [[trap_inline]] table always implies detection (its resume check
+@@ -5687,6 +5925,7 @@ bool codegen_emit(const GenesisRom *rom, const FunctionList *funcs,
+          * data operations: a later explicit skip still needs RTS propagation. */
+         int has_sp_adjust = 0;
+         int explicit_sp_skip = 0;
++        int owns_push = 0;
+         for (int j = 0; j < instrs.count; j++) {
+             M68KInstr pre;
+             if (m68k_decode(rom, instrs.addrs[j], &pre)) {
+@@ -5695,13 +5934,11 @@ bool codegen_emit(const GenesisRom *rom, const FunctionList *funcs,
+                     pre.imm32 > 0) {
+                     has_sp_adjust = 1;
+                     explicit_sp_skip = 1;
+-                    break;
+                 }
+                 if ((pre.mnemonic == MN_ADDA || pre.mnemonic == MN_SUBA) &&
+                         pre.reg == 7 && pre.src_ea == ((7 << 3) | 4)) {
+                     has_sp_adjust = 1;
+                     explicit_sp_skip = 1;   /* immediate ADD/SUB to SP */
+-                    break;
+                 }
+                 if ((pre.mnemonic == MN_MOVE || pre.mnemonic == MN_MOVEA)
+                         && pre.src_ea == ((EA_An_POST << 3) | 7)) {
+@@ -5710,9 +5947,11 @@ bool codegen_emit(const GenesisRom *rom, const FunctionList *funcs,
+                 if (pre.mnemonic == MN_MOVE
+                         && pre.dst_ea == ((EA_An_PRE << 3) | 7)) {
+                     has_sp_adjust = 1;
++                    owns_push = 1;
+                 }
+                 if (pre.mnemonic == MN_PEA) {
+                     has_sp_adjust = 1;
++                    owns_push = 1;
+                 }
+                 if (pre.mnemonic == MN_MOVEM) {
+                     int dir = (pre.words[0] >> 10) & 1;
+@@ -5723,10 +5962,13 @@ bool codegen_emit(const GenesisRom *rom, const FunctionList *funcs,
+                                 || (dir == 0 && mode == 4))) {
+                         has_sp_adjust = 1;
+                     }
++                    if (reg == 7 && dir == 0 && mode == 4)
++                        owns_push = 1;   /* MOVEM regs,-(a7) pushes */
+                 }
+             }
+         }
+         s_func_explicit_sp_skip = explicit_sp_skip;
++        s_func_own_push = owns_push;
+         if (has_sp_adjust) {
+             /* A generated split-function tail call is one 68K control-flow
+              * path, not a real JSR boundary.  Consume its carried net stack
+@@ -5734,6 +5976,7 @@ bool codegen_emit(const GenesisRom *rom, const FunctionList *funcs,
+              * MOVEM/ADDQ adjustment changes it. */
+             fprintf(f_func, "  int _sp_popped = g_split_sp_popped;\n");
+             fprintf(f_func, "  g_split_sp_popped = 0;\n");
++            fprintf(f_func, "  int _sp_skip = 0; /* explicit SP-adjust return-slot captures */\n");
+         }
+ 
+         /* TEMPORARY debug counters for VBla chain tracing */
+@@ -5923,6 +6166,10 @@ bool codegen_emit(const GenesisRom *rom, const FunctionList *funcs,
+                 module_capture_cost_operands(f_func, &instr);
+             emit_instr(f_func, rom, &instr, &instrs, &skip_until_label, &has_sp_adjust,
+                        name, func_addr, false);
++            if (s_extra_label_addr) {
++                addrset_insert(&labels, s_extra_label_addr);
++                s_extra_label_addr = 0;
++            }
+ 
+             /* Contextual recompiler: accumulate cycles and check for
+              * pending VBlank.  The runtime maintains g_cycle_accumulator

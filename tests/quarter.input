@@ -1,0 +1,62 @@
+WAIT 4950
+PRESS START 6
+WAIT 580
+HOLD LEFT
+WAIT 60
+RELEASE LEFT
+WAIT 100
+PLAYER 2
+HOLD RIGHT
+WAIT 60
+RELEASE RIGHT
+PLAYER 1
+WAIT 200
+PRESS START 6
+WAIT 6000
+PRESS C 6
+WAIT 3000
+PLAYER 2
+PRESS C 6
+PLAYER 1
+WAIT 6026
+SCREENSHOT /tmp/mn94cap/q_00_pre.png
+DUMP_RAM /tmp/mn94cap/q_ram_00_pre.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+SCREENSHOT /tmp/mn94cap/q_01_pgrid.png
+PLAYER 1
+PRESS C 6
+WAIT 120
+SCREENSHOT /tmp/mn94cap/q_02_picked.png
+PLAYER 2
+PRESS C 6
+# shorten the quarter: 4 s left, clear the clock-stop flag (bit 5 of $DC58)
+WRITE_RAM16 0xFFDC74 4
+WRITE_RAM8 0xFFDC58 6
+DUMP_RAM /tmp/mn94cap/q_ram_03_poked.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_04_t400.png
+DUMP_RAM /tmp/mn94cap/q_ram_04.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_05_t800.png
+DUMP_RAM /tmp/mn94cap/q_ram_05.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_06_t1200.png
+DUMP_RAM /tmp/mn94cap/q_ram_06.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_07_t1600.png
+DUMP_RAM /tmp/mn94cap/q_ram_07.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_08_t2000.png
+DUMP_RAM /tmp/mn94cap/q_ram_08.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_09_t2400.png
+DUMP_RAM /tmp/mn94cap/q_ram_09.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_10_t2800.png
+DUMP_RAM /tmp/mn94cap/q_ram_10.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/q_11_t3200.png
+DUMP_RAM /tmp/mn94cap/q_ram_11.bin
+EXIT

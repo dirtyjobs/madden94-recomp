@@ -1,0 +1,19 @@
+diff --git a/runner/include/genesis_runtime.h b/runner/include/genesis_runtime.h
+index 7979bd6..9a93ea4 100644
+--- a/runner/include/genesis_runtime.h
++++ b/runner/include/genesis_runtime.h
+@@ -187,6 +187,14 @@ extern int g_dbg_b88_count;   /* incremented at start of func_000B88 */
+ extern int *g_rte_pending_ptr;
+ #define g_rte_pending (*g_rte_pending_ptr)
+ 
++/* Flat guest-stack dispatch mode ([game] guest_stack_region). While nonzero,
++ * generated calls/returns inside the configured region follow the 68k stack
++ * (push return + tail-dispatch, pop PC + tail-dispatch) instead of C frames,
++ * so a coroutine suspended inside the region (VBlank sound task publishing to
++ * the Z80) resumes on its saved stack with every 68k frame intact. Set by the
++ * region's resume sites (guest_stack_rts) and cleared by guest_stack_clear. */
++extern int g_guest_stack_mode;
++
+ /* Stack-slot accounting carried between generated functions joined by a
+  * tail-dispatch edge. Generated code defines this alongside its dispatch
+  * table. Runtime re-entry (most importantly an IRQ handler executed while the

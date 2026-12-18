@@ -1,0 +1,333 @@
+WAIT 4950
+PRESS START 6
+WAIT 580
+HOLD LEFT
+WAIT 60
+RELEASE LEFT
+WAIT 100
+PLAYER 2
+HOLD RIGHT
+WAIT 60
+RELEASE RIGHT
+PLAYER 1
+WAIT 200
+PRESS START 6
+WAIT 6000
+PRESS C 6
+WAIT 3000
+PLAYER 2
+PRESS C 6
+PLAYER 1
+WAIT 6026
+SCREENSHOT /tmp/mn94cap/pm_0_d0_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_0_d0.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_0_d0_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_0_d0_f.bin
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_0_d0_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_0_d0_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_0_d0_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_0_d0_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_0_d0_after.bin
+WAIT 632
+SCREENSHOT /tmp/mn94cap/pm_1_d1_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_1_d1.bin
+PLAYER 1
+PRESS DOWN 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_1_d1_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_1_d1_f.bin
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_1_d1_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_1_d1_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_1_d1_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_1_d1_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_1_d1_after.bin
+WAIT 526
+SCREENSHOT /tmp/mn94cap/pm_2_d2_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_2_d2.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS DOWN 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_2_d2_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_2_d2_f.bin
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_2_d2_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_2_d2_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_2_d2_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_2_d2_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_2_d2_after.bin
+WAIT 526
+SCREENSHOT /tmp/mn94cap/pm_3_d3_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_3_d3.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS RIGHT 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_3_d3_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_3_d3_f.bin
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_3_d3_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_3_d3_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_3_d3_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_3_d3_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_3_d3_after.bin
+WAIT 526
+SCREENSHOT /tmp/mn94cap/pm_4_d4_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_4_d4.bin
+PLAYER 1
+PRESS RIGHT 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS DOWN 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_4_d4_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_4_d4_f.bin
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_4_d4_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_4_d4_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_4_d4_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_4_d4_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_4_d4_after.bin
+WAIT 420
+SCREENSHOT /tmp/mn94cap/pm_5_d5_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_5_d5.bin
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_5_d5_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_5_d5_f.bin
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_5_d5_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_5_d5_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_5_d5_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_5_d5_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_5_d5_after.bin
+WAIT 632
+SCREENSHOT /tmp/mn94cap/pm_6_d6_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_6_d6.bin
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_6_d6_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_6_d6_f.bin
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_6_d6_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_6_d6_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_6_d6_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_6_d6_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_6_d6_after.bin
+WAIT 632
+SCREENSHOT /tmp/mn94cap/pm_7_d7_pre.png
+DUMP_RAM /tmp/mn94cap/pm_ram_7_d7.bin
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 120
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pm_7_d7_field.png
+DUMP_RAM /tmp/mn94cap/pm_ram_7_d7_f.bin
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+DUMP_RAM /tmp/mn94cap/pm_ram_7_d7_k.bin
+WAIT 600
+SCREENSHOT /tmp/mn94cap/pm_7_d7_mid.png
+DUMP_RAM /tmp/mn94cap/pm_ram_7_d7_mid.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pm_7_d7_after.png
+DUMP_RAM /tmp/mn94cap/pm_ram_7_d7_after.bin
+WAIT 632
+EXIT

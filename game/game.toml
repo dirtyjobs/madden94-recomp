@@ -1,0 +1,64 @@
+# game.toml — Madden NFL '94 (Electronic Arts, 1993). USA/Europe NTSC, 2 MB ROM.
+# 68000, flat $000000-$1FFFFF, identity-mapped (2 MB cart, no bank switching).
+#
+# ROM identity (no-intro "Madden NFL '94 (USA, Europe)" good dump):
+#   SHA-1   856D68D3E8589DF3452096434FEEF823684D11EB
+#   SHA-256 A3174723796AF6AB624D539CDCF2C1B395144BC95E100796193CD62B5200674A
+#   MD5     9CA0C88961D110EAEF383A0D8E3F22F6
+#   CRC32   D14B811B
+#   header  "Madden NFL '94", serial GM T-50676 -00,
+#           copyright (C)T-50 1993.AUG, region "UEJ", 2,097,152 bytes.
+#   The cartridge's header checksum field ($6C15) does not match the word sum
+#   ($1AFB) in the original dump; SHA-1/MD5/CRC32 match the no-intro release.
+# Vectors (from $000000):
+#   SSP   $00FFFFF6
+#   Entry $00000200
+#   Bus/Addr/Ill/Div error stubs $024908/$02491A/$02492A
+#   H-int (level 4, vector 28) $02240C  (RTE — H-int disabled)
+#   V-int (level 6, vector 30) $024A80
+#
+# The V-int vector $024A80 is a RAM-pointer trampoline:
+#     addq.l #1,$FFE8E2 ; move.l $FFE8DE.w,-(a7) ; rts
+# It bumps the 32-bit frame counter at $FFE8E2 and jumps to the handler address
+# held at $FFE8DE. That pointer is set to $022392 from $010BF4, $01976E,
+# $02401E and $024276. GameSpec.call_vblank performs both steps in C, exactly
+# as the hardware would, and dispatches to the installed address.
+#
+# Bring-up status: boot - studio intro - setup menu - Start Game - coin toss - play screen all 68K 100% native (see README/HANDOFF).
+
+[game]
+output_prefix = "mnfl94"
+# Pure-heuristic discovery + jump-table auto-walk (validator-gated).
+jump_table_autodiscovery = true
+follow_rewritten_return = true
+discovery_files = ["mnfl94.discovery.toml"]
+# $1C830 tail-branches (bra $1BF1E / beq $1C2D8) after `pea $1C868`: the
+# target RTS returns to the pushed address, so treat these edges as calls.
+pushed_return_tail = [0x1C852, 0x1C85A, 0x22956]
+# $01D02C / $01D04C hand-written tail-call trampolines inside func_01CFD8:
+#   move.l a0,-(a7); movea.l 4(a7),a0; move.l #$1D02E,-(a7);
+#   move.l -8(a0),-(a7); movea.l 8(a7),a0; rts
+# The rts jumps to the target read from the inline data ($01D0BE / $01D502)
+# and its own rts lands on $01D02E (addq.w #4,a7; rts) which returns out of
+# func_01CFD8. Generated as pop-call-restore instead of a plain C return.
+rts_trampoline = [0x1D02C, 0x1D04C]
+
+[ram_layout]
+game_mode      = 0x000000     # none yet: flow driven by state handlers
+vint_runcount  = 0x00FFE8E2   # long frame counter, +1 per VBlank in vector $24A80
+vint_routine   = 0x000000     # none: V-int dispatches through a RAM pointer
+plc_pending    = 0x000000     # no SMPS PLC system
+initial_ssp    = 0x00FFFFF6   # reset SSP from vector 0 (LOAD-BEARING)
+vbla_stack     = 0x00FFFFF6   # V-int handler stack base (LOAD-BEARING)
+intr_stack     = 0x00FFFFF6   # IRQ handler stack base (LOAD-BEARING)
+player_object  = 0x000000     # none: no Sonic-style player object slot
+level_modes    = []
+
+[functions]
+extra = [
+  # Reset entry, error stubs, installed interrupt vectors.
+  0x000200, 0x024908, 0x02491A, 0x02492A, 0x02240C, 0x024A80,
+  # VBlank handler stored into the RAM pointer $FFE8DE by the cartridge.
+  0x022392,
+]
+blacklist = []

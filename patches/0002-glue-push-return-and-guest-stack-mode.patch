@@ -1,0 +1,55 @@
+diff --git a/runner/glue.c b/runner/glue.c
+index cc9dff1..e447ccc 100644
+--- a/runner/glue.c
++++ b/runner/glue.c
+@@ -81,6 +81,13 @@ int genesis_game_instruction_hook(uint32_t pc)
+ 
+ void recomp_push_return(uint32_t ret_addr)
+ {
++    /* The 68000 bus uses the low 24 address bits, so a stack pointer in the
++     * 0xFFxxxx RAM-mirror region can legally carry a sign-extended high byte
++     * (e.g. 0xFFFF8378 for the sound-coroutine stack at $FF8378). Canonicalize
++     * before the top-of-stack guard, which would otherwise read it as a runaway
++     * stack above initial_ssp and reset A7 to the main SSP mid-coroutine. */
++    if (g_cpu.A[7] > 0xFFFFFFu)
++        g_cpu.A[7] &= 0xFFFFFFu;
+     if (g_game_layout.initial_ssp && g_cpu.A[7] > g_game_layout.initial_ssp)
+         g_cpu.A[7] = g_game_layout.initial_ssp;
+ 
+@@ -194,6 +201,12 @@ static int s_rte_real  = 0;
+ static int s_rte_dummy = 0;
+ int *g_rte_pending_ptr = &s_rte_real;
+ 
++/* Flat guest-stack dispatch mode ([game] guest_stack_region, see
++ * genesis_runtime.h). Generated region code sets it on the coroutine resume
++ * RTS and clears it at the coroutine epilogue that returns to the VBlank
++ * handler; the runner forces it off when an interrupt handler returns. */
++int g_guest_stack_mode = 0;
++
+ /* Interrupt handlers enter the recompiler from the scheduler while the main
+  * game fiber can be suspended in the middle of a split-function chain.
+  * g_cpu/A7 and the RTE signal already have IRQ-local save/restore handling;
+@@ -1066,6 +1079,7 @@ static void own_deliver_vint(GVDP *vdp)
+     g_68k_stamp_rebase = saved_rebase;
+     vdp->in_vblank = saved_vb;
+     g_rte_pending_ptr = &s_rte_real; g_rte_pending = 0;
++    g_guest_stack_mode = 0;
+     s_in_vblank_service = 0;
+     uint32_t return_pc=saved.PC;
+     uint16_t return_sr=saved.SR;
+@@ -1114,6 +1128,7 @@ static void own_run_handler_interleaved(int level, GVDP *vdp)
+     if (level == 6) { if (g_game_spec.call_vblank) g_game_spec.call_vblank(); }
+     else            { if (g_game_spec.call_hblank) g_game_spec.call_hblank(); }
+     g_rte_pending_ptr = &s_rte_real; g_rte_pending = 0;
++    g_guest_stack_mode = 0;
+     vdp->in_vblank = saved_vb;
+     for (int i = 0; i < 256; i++) g_ram[(byteoff + i) & 0xFFFFu] = save[i];
+     g_cpu = saved;
+@@ -1217,6 +1232,7 @@ void glue_own_interrupt(int level, GVDP *vdp)
+         if (s_irq_cycle_debt && s_irq_cycle_debt_level < 4)
+             s_irq_cycle_debt_level = 4;
+         g_rte_pending_ptr = &s_rte_real; g_rte_pending = 0;
++        g_guest_stack_mode = 0;
+         g_68k_stamp_rebase = saved_rebase;
+         s_in_vblank_service = 0;
+         for (int i = 0; i < 256; i++) g_ram[(byteoff + i) & 0xFFFFu] = save[i];

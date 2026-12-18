@@ -1,0 +1,144 @@
+WAIT 4950
+PRESS START 6
+WAIT 580
+HOLD LEFT
+WAIT 60
+RELEASE LEFT
+WAIT 100
+PLAYER 2
+HOLD RIGHT
+WAIT 60
+RELEASE RIGHT
+PLAYER 1
+WAIT 200
+PRESS START 6
+WAIT 6000
+PRESS C 6
+WAIT 3000
+PLAYER 2
+PRESS C 6
+PLAYER 1
+WAIT 6026
+SCREENSHOT /tmp/mn94cap/st_00_pre.png
+DUMP_RAM /tmp/mn94cap/st_ram_00_pre.bin
+PLAYER 1
+PRESS RIGHT 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/st_01_form_st.png
+DUMP_RAM /tmp/mn94cap/st_ram_01_form.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+SCREENSHOT /tmp/mn94cap/st_02_pgrid.png
+DUMP_RAM /tmp/mn94cap/st_ram_02_pgrid.bin
+PLAYER 1
+PRESS RIGHT 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/st_03_fg.png
+DUMP_RAM /tmp/mn94cap/st_ram_03_fg.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+SCREENSHOT /tmp/mn94cap/st_04_picked.png
+DUMP_RAM /tmp/mn94cap/st_ram_04_picked.bin
+PLAYER 2
+PRESS C 6
+WAIT 460
+SCREENSHOT /tmp/mn94cap/st_05_field.png
+DUMP_RAM /tmp/mn94cap/st_ram_05_field.bin
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/st_06_kick.png
+DUMP_RAM /tmp/mn94cap/st_ram_06_kick.bin
+WAIT 150
+SCREENSHOT /tmp/mn94cap/st_07_banner.png
+DUMP_RAM /tmp/mn94cap/st_ram_07_banner.bin
+WAIT 400
+SCREENSHOT /tmp/mn94cap/st_08_banner2.png
+DUMP_RAM /tmp/mn94cap/st_ram_08_banner2.bin
+WAIT 500
+SCREENSHOT /tmp/mn94cap/st_09_after.png
+DUMP_RAM /tmp/mn94cap/st_ram_09_after.bin
+WAIT 790
+SCREENSHOT /tmp/mn94cap/st_10_b0_pre.png
+DUMP_RAM /tmp/mn94cap/st_ram_10_b0_pre.bin
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 460
+SCREENSHOT /tmp/mn94cap/st_11_b0_field.png
+DUMP_RAM /tmp/mn94cap/st_ram_11_b0_field.bin
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/st_12_b0_live.png
+DUMP_RAM /tmp/mn94cap/st_ram_12_b0_live.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/st_13_b0_after.png
+DUMP_RAM /tmp/mn94cap/st_ram_13_b0_after.bin
+WAIT 1352
+SCREENSHOT /tmp/mn94cap/st_10_b1_pre.png
+DUMP_RAM /tmp/mn94cap/st_ram_10_b1_pre.bin
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 460
+SCREENSHOT /tmp/mn94cap/st_11_b1_field.png
+DUMP_RAM /tmp/mn94cap/st_ram_11_b1_field.bin
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/st_12_b1_live.png
+DUMP_RAM /tmp/mn94cap/st_ram_12_b1_live.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/st_13_b1_after.png
+DUMP_RAM /tmp/mn94cap/st_ram_13_b1_after.bin
+WAIT 1352
+EXIT

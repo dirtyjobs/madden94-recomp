@@ -1,0 +1,147 @@
+WAIT 4950
+PRESS START 6
+WAIT 580
+HOLD LEFT
+WAIT 60
+RELEASE LEFT
+WAIT 100
+PLAYER 2
+HOLD RIGHT
+WAIT 60
+RELEASE RIGHT
+PLAYER 1
+WAIT 200
+PRESS START 6
+WAIT 6000
+PRESS C 6
+WAIT 3000
+PLAYER 2
+PRESS C 6
+PLAYER 1
+WAIT 6026
+SCREENSHOT /tmp/mn94cap/pu_00_pre.png
+DUMP_RAM /tmp/mn94cap/pu_ram_00_pre.bin
+PLAYER 1
+PRESS RIGHT 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/pu_01_form.png
+DUMP_RAM /tmp/mn94cap/pu_ram_01_form.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+SCREENSHOT /tmp/mn94cap/pu_02_pgrid.png
+DUMP_RAM /tmp/mn94cap/pu_ram_02_pgrid.bin
+PLAYER 1
+PRESS DOWN 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/pu_03_punt.png
+DUMP_RAM /tmp/mn94cap/pu_ram_03_punt.bin
+PLAYER 1
+PRESS C 6
+WAIT 120
+SCREENSHOT /tmp/mn94cap/pu_04_picked.png
+DUMP_RAM /tmp/mn94cap/pu_ram_04_picked.bin
+PLAYER 2
+PRESS C 6
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pu_05_field.png
+DUMP_RAM /tmp/mn94cap/pu_ram_05_field.bin
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+PLAYER 1
+PRESS C 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/pu_06_snap.png
+DUMP_RAM /tmp/mn94cap/pu_ram_06_snap.bin
+WAIT 100
+SCREENSHOT /tmp/mn94cap/pu_07_air.png
+DUMP_RAM /tmp/mn94cap/pu_ram_07_air.bin
+WAIT 300
+SCREENSHOT /tmp/mn94cap/pu_08_return.png
+DUMP_RAM /tmp/mn94cap/pu_ram_08_return.bin
+WAIT 300
+SCREENSHOT /tmp/mn94cap/pu_09_ret2.png
+DUMP_RAM /tmp/mn94cap/pu_ram_09_ret2.bin
+WAIT 500
+SCREENSHOT /tmp/mn94cap/pu_10_after.png
+DUMP_RAM /tmp/mn94cap/pu_ram_10_after.bin
+WAIT 2040
+SCREENSHOT /tmp/mn94cap/pu_11_b0_pre.png
+DUMP_RAM /tmp/mn94cap/pu_ram_11_b0_pre.bin
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pu_12_b0_field.png
+DUMP_RAM /tmp/mn94cap/pu_ram_12_b0_field.bin
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/pu_13_b0_live.png
+DUMP_RAM /tmp/mn94cap/pu_ram_13_b0_live.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pu_14_b0_after.png
+DUMP_RAM /tmp/mn94cap/pu_ram_14_b0_after.bin
+WAIT 1352
+SCREENSHOT /tmp/mn94cap/pu_11_b1_pre.png
+DUMP_RAM /tmp/mn94cap/pu_ram_11_b1_pre.bin
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 2
+PRESS C 6
+WAIT 120
+PLAYER 1
+PRESS C 6
+WAIT 460
+SCREENSHOT /tmp/mn94cap/pu_12_b1_field.png
+DUMP_RAM /tmp/mn94cap/pu_ram_12_b1_field.bin
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+PLAYER 2
+PRESS C 6
+WAIT 100
+SCREENSHOT /tmp/mn94cap/pu_13_b1_live.png
+DUMP_RAM /tmp/mn94cap/pu_ram_13_b1_live.bin
+WAIT 700
+SCREENSHOT /tmp/mn94cap/pu_14_b1_after.png
+DUMP_RAM /tmp/mn94cap/pu_ram_14_b1_after.bin
+WAIT 1352
+EXIT

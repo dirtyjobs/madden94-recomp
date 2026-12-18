@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "project": "JohnMaddenNFL94Recomp",
+  "version": "0.1.0",
+  "programs": [
+    {
+      "target": "MNFL94Recomp",
+      "name": "Madden NFL 94",
+      "prefix": "mnfl94",
+      "game": "game",
+      "rom": "mnfl94.bin",
+      "cover": "boxart.tga",
+      "debug_port": 4396,
+      "sources": [
+        "game/mnfl94_spec.c",
+        "game/mnfl94_runtime.c"
+      ]
+    }
+  ]
+}

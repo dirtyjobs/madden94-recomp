@@ -1,0 +1,14 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Madden NFL 94",
+  "system": "Genesis",
+  "type": "recomp",
+  "toolchain": "segagenesisrecomp",
+  "status": "exploring",
+  "project": "JohnMaddenNFL94Recomp",
+  "original": {
+    "region": "UE",
+    "serial": "GM T-50676 -00",
+    "sha1": "856d68d3e8589df3452096434feef823684d11eb"
+  }
+}

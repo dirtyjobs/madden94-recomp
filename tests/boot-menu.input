@@ -1,0 +1,15 @@
+WAIT 800
+SCREENSHOT /tmp/mn94cap/bm_0800.png
+WAIT 800
+SCREENSHOT /tmp/mn94cap/bm_1600.png
+WAIT 900
+SCREENSHOT /tmp/mn94cap/bm_2500.png
+WAIT 1000
+SCREENSHOT /tmp/mn94cap/bm_3500.png
+WAIT 1500
+SCREENSHOT /tmp/mn94cap/bm_5000.png
+WAIT 1500
+SCREENSHOT /tmp/mn94cap/bm_6500.png
+WAIT 1500
+SCREENSHOT /tmp/mn94cap/bm_8000.png
+EXIT
