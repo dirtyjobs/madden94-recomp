@@ -9,16 +9,6 @@ A native port of the 1993 Sega Genesis / Mega Drive game **Madden NFL '94**
 [Genesis Recomp](https://github.com/mstan/segagenesisrecomp) framework. The game's own 68000 code is
 translated to C at build time and compiled, so it runs without an emulator.
 
-**Status: playable.** Boots through the opening credits and the setup menus, and plays exhibition
-games: team select, the studio (scouting report, team matchups and the audibles screen included),
-the coin toss, kickoff, play-calling, the snap and the play itself, turnovers, punting and field
-goals, the quarter change, against a second player or the computer. On the tested routes 100 % of
-the 68000's instructions execute as compiled native code (0 interpreted, 0 dispatch misses, 0
-floor runs). The Z80 sound CPU is statically recompiled as well (`game/z80.json`, the two RAM
-programs the cartridge uploads at boot): 99.99 % of its steps run as compiled code, the rest being
-the boot upload's 7,821 interpreter steps. Music, the kick and the hits have been checked by ear in
-play.
-
 Not affiliated with the rights holders. No game files are included.
 
 ## Play
