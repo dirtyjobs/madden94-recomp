@@ -102,13 +102,6 @@ and CRC32 match the No-Intro release.
 
 ## Known issues
 
-- Only exhibition games have been played end to end: one full quarter naturally plus a second
-  quarter's worth of snaps, in two-player mode, and a scripted one-player drive against the computer.
-  A complete four-quarter game, a season in progress and the playoffs have not been scripted (the
-  season setup screen opens and reaches the season schedule, but no season game was played in a
-  route).
-- A field goal has been kicked and a punt returned, but a *made* field goal has not been reached yet:
-  the one attempt captured was a 73-yard miss.
 - The game has no widescreen mode; it runs at its original 320×224 (window 640×448).
 
 ## Repository layout
